@@ -27,6 +27,16 @@
   input:focus, select:focus, textarea:focus { border-color:var(--gold); outline:none; }
   textarea { resize:vertical; line-height:1.6; }
   option { background:var(--charcoal); }
+  [hidden] { display:none !important; }
+  .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:.75rem; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+  .cal-grid span { font-size:.7rem; color:var(--gold); padding:.3rem 0; }
+  .slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:6px; }
+  .cal-grid button, .slots button, .cal-head button { background:rgba(245,242,238,.04); border:1px solid rgba(245,242,238,.15); color:var(--cream); font:inherit; font-size:.85rem; padding:.6rem 0; cursor:pointer; }
+  .cal-head button { width:2.4rem; }
+  button[aria-pressed="true"] { background:var(--gold) !important; color:var(--charcoal) !important; }
+  .cal-grid button:disabled, .slots button:disabled, .cal-head button:disabled { opacity:.25; cursor:default; }
+  .slots button:disabled { text-decoration:line-through; }
   .hp { position:absolute; left:-9999px; }
   #message { font-size:.85rem; min-height:20px; color:var(--gold); }
   .form-footer { display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:center; margin-top:1.25rem; padding-top:1.5rem; border-top:1px solid rgba(245,242,238,.08); }
@@ -78,29 +88,28 @@
           </div>
           </div>
           <div class="field">
-            <label for="date">Data e Takimit</label>
-            <input type="date" id="date" name="date" required>
-          </div>
-          <div class="field">
-            <label for="time">Orari</label>
-            <select id="time" name="time" required disabled>
-            <option value="">Zgjidhni së pari datën</option>
-            <option value="09:00">09:00</option>
-            <option value="10:00">10:00</option>
-            <option value="11:00">11:00</option>
-            <option value="12:00">12:00</option>
-            <option value="13:00">13:00</option>
-            <option value="14:00">14:00</option>
-            <option value="15:00">15:00</option>
-            <option value="16:00">16:00</option>
-            <option value="17:00">17:00</option>
-            <option value="18:00">18:00</option>
-            <option value="19:00">19:00</option>
+            <label for="service">Kategoria</label>
+            <select id="service" name="service" required>
+              <option value="">Zgjidhni kategorinë</option>
             </select>
           </div>
+          <div class="field" id="calendar" hidden>
+            <div class="cal-head">
+              <button type="button" id="prev" aria-label="Muaji i kaluar">‹</button>
+              <strong id="monthName"></strong>
+              <button type="button" id="next" aria-label="Muaji tjetër">›</button>
+            </div>
+            <div class="cal-grid" id="days"></div>
+          </div>
+          <div class="field" id="slotsWrap" hidden>
+            <label id="slotsLabel">Orari</label>
+            <div class="slots" id="slots"></div>
+          </div>
+          <input type="hidden" id="date" name="date">
+          <input type="hidden" id="time" name="time">
           <div class="field">
-            <label for="additionalInfo">Shërbimi ose Informacion Shtesë</label>
-            <textarea id="additionalInfo" name="additionalInfo" rows="4" maxlength="1000" placeholder="Shkruani shërbimin që dëshironi ose ndonjë informacion shtesë..."></textarea>
+            <label for="additionalInfo">Informacion Shtesë</label>
+            <textarea id="additionalInfo" name="additionalInfo" rows="4" maxlength="1000" placeholder="Shkruani ndonjë informacion shtesë..."></textarea>
           </div>
           <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div id="message" role="status"></div>
@@ -121,70 +130,127 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  
+ 
   const SUPABASE_URL = 'https://vhdaxpvzsporczigavmu.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_Xhxc8JbWNCuiCWZ41xwg0Q_5qvs7EST';   
   const FORMSPREE_URL = 'https://formspree.io/f/xbgrkgkz';  
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const form = document.getElementById('bookingForm');
-  const dateEl = document.getElementById('date');
-  const timeEl = document.getElementById('time');
-  const btn = document.getElementById('submitBtn');
-  const msg = document.getElementById('message');
+  const $ = (id) => document.getElementById(id);
+  const serviceEl = $('service'), dateEl = $('date'), timeEl = $('time');
+  const btn = $('submitBtn'), msg = $('message');
+  const HOURS = Array.from({ length: 11 }, (_, i) => String(i + 9).padStart(2, '0') + ':00');
+  const MONTHS = ['Janar','Shkurt','Mars','Prill','Maj','Qershor','Korrik','Gusht','Shtator','Tetor','Nëntor','Dhjetor'];
 
   
   const clinicNow = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Skopje' }).slice(0, 16);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const today = clinicNow().slice(0, 10);
+  const lastDay = new Date(today);
+  lastDay.setUTCDate(lastDay.getUTCDate() + 90);
+  const maxDay = iso(lastDay);
 
-  dateEl.min = clinicNow().slice(0, 10);
-  const last = new Date(dateEl.min);
-  last.setUTCDate(last.getUTCDate() + 90);
-  dateEl.max = last.toISOString().slice(0, 10);
-
+  let month = new Date(today.slice(0, 7) + '-01');   
+  let taken = new Set();                             
   let request = 0;
-  async function loadSlots() {
+
+  const isFree = (day, hour) => !taken.has(day + ' ' + hour) && day + ' ' + hour > clinicNow();
+
+  function makeButton(text, pressed, disabled, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.disabled = disabled;
+    b.setAttribute('aria-pressed', pressed);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function draw() {
+    const y = month.getUTCFullYear(), m = month.getUTCMonth();
+    $('monthName').textContent = MONTHS[m] + ' ' + y;
+    $('prev').disabled = iso(month).slice(0, 7) <= today.slice(0, 7);
+    $('next').disabled = iso(month).slice(0, 7) >= maxDay.slice(0, 7);
+
+    const grid = $('days');
+    grid.replaceChildren();
+    for (const name of ['Hë','Ma','Më','En','Pr','Sh','Di']) {
+      grid.appendChild(document.createElement('span')).textContent = name;
+    }
+    for (let i = (month.getUTCDay() + 6) % 7; i > 0; i--) grid.appendChild(document.createElement('i'));
+    const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    for (let n = 1; n <= count; n++) {
+      const date = new Date(Date.UTC(y, m, n));
+      const day = iso(date);
+      const closed = date.getUTCDay() % 6 === 0 || day < today || day > maxDay
+                     || !HOURS.some((h) => isFree(day, h));
+      grid.appendChild(makeButton(n, dateEl.value === day, closed, () => {
+        dateEl.value = day;
+        timeEl.value = '';
+        msg.textContent = '';
+        draw();
+      }));
+    }
+
+    const day = dateEl.value;
+    $('slotsWrap').hidden = !day;
+    $('slots').replaceChildren(...(day ? HOURS.map((h) =>
+      makeButton(h, timeEl.value === h, !isFree(day, h), () => {
+        timeEl.value = h;
+        msg.textContent = '';
+        draw();
+      })) : []));
+    if (day) $('slotsLabel').textContent = 'Orari · ' + day.split('-').reverse().join('.');
+    btn.disabled = !(serviceEl.value && day && timeEl.value);
+  }
+
+
+  async function load() {
     const current = ++request;
-    const date = dateEl.value;
-    timeEl.value = '';
-    timeEl.disabled = true;
+    $('calendar').hidden = true;
+    $('slotsWrap').hidden = true;
     btn.disabled = true;
     msg.textContent = '';
-    if (!date) return;
-
-    const day = new Date(date).getUTCDay();
-    if (day === 0 || day === 6) { msg.textContent = 'Klinika punon Hënë–Premte. Zgjidhni një ditë tjetër.'; return; }
-    if (date < dateEl.min || date > dateEl.max) { msg.textContent = 'Zgjidhni një datë brenda 90 ditëve të ardhshme.'; return; }
+    if (!serviceEl.value) return;
 
     msg.textContent = 'Duke kontrolluar terminet...';
-    const { data, error } = await db.rpc('get_booked_slots', { p_date: date });
+    const end = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0));
+    const { data, error } = await db.rpc('get_booked_slots',
+      { p_service: serviceEl.value, p_from: iso(month), p_to: iso(end) });
     if (current !== request) return;   
     if (error) { msg.textContent = 'Terminet nuk u ngarkuan. Provoni përsëri ose na telefononi.'; return; }
 
-    const now = clinicNow();
-    let free = 0;
-    for (const option of timeEl.options) {
-      if (!option.value) { option.textContent = 'Zgjidhni orarin'; continue; }
-      const taken = data.includes(option.value);
-      const past = date + ' ' + option.value <= now;
-      option.disabled = taken || past;
-      option.textContent = option.value + (taken ? ' · i zënë' : '');
-      if (!option.disabled) free++;
-    }
-    timeEl.disabled = free === 0;
-    btn.disabled = free === 0;
-    msg.textContent = free ? '' : 'Nuk ka termine të lira në këtë ditë.';
+    taken = new Set(data.map((r) => r.day + ' ' + r.slot));
+    if (timeEl.value && !isFree(dateEl.value, timeEl.value)) timeEl.value = '';
+    msg.textContent = '';
+    $('calendar').hidden = false;
+    draw();
   }
-  dateEl.addEventListener('change', loadSlots);
+
+  function changeMonth(step) {
+    month.setUTCMonth(month.getUTCMonth() + step);
+    dateEl.value = timeEl.value = '';
+    load();
+  }
+  $('prev').addEventListener('click', () => changeMonth(-1));
+  $('next').addEventListener('click', () => changeMonth(1));
+  serviceEl.addEventListener('change', () => { dateEl.value = timeEl.value = ''; load(); });
+
+  db.rpc('get_services').then(({ data, error }) => {
+    if (error) { msg.textContent = 'Kategoritë nuk u ngarkuan. Na telefononi.'; return; }
+    for (const name of data) serviceEl.add(new Option(name, name));
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(form);
-    if (f.get('_gotcha')) return;   
+    if (f.get('_gotcha') || !dateEl.value || !timeEl.value) return;
     btn.disabled = true;
     msg.textContent = 'Duke dërguar...';
 
     const { error } = await db.rpc('book_slot', {
-      p_first_name: f.get('firstName'), p_last_name: f.get('lastName'),
+      p_service: serviceEl.value, p_first_name: f.get('firstName'), p_last_name: f.get('lastName'),
       p_phone: f.get('phone'), p_email: f.get('email'),
       p_date: dateEl.value, p_time: timeEl.value,
       p_info: f.get('additionalInfo')
@@ -192,7 +258,7 @@
 
     if (error) {
       if (error.code === '23505') {
-        await loadSlots();
+        await load();
         msg.textContent = 'Ky termin sapo u zu. Zgjidhni një orar tjetër.';
         return;
       }
@@ -205,7 +271,7 @@
       return;
     }
 
-   
+  
     fetch(FORMSPREE_URL, { method: 'POST', body: f, headers: { Accept: 'application/json' } }).catch(() => {});
     document.getElementById('bookingFormWrap').hidden = true;
     document.getElementById('bookingSuccess').hidden = false;
