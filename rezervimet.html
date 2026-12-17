@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rezervo Termin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root { --charcoal:#1c1b1a; --cream:#f5f2ee; --gold:#c8a97e; --border-gold:rgba(200,169,126,.25); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--charcoal); color:var(--cream); font-family:system-ui,sans-serif; }
+  .container { max-width:1140px; margin:0 auto; padding:2rem 1.25rem 5rem; }
+  .back { color:var(--gold); text-decoration:none; font-size:.85rem; }
+  .booking-grid { display:grid; grid-template-columns:1fr 1.2fr; gap:4rem; margin-top:3rem; align-items:start; }
+  .section-eyebrow, .bi-label, label { display:block; font-size:.7rem; letter-spacing:.15em; text-transform:uppercase; color:var(--gold); margin-bottom:.6rem; }
+  h1 { font-family:'Cormorant Garamond',serif; font-weight:300; font-size:clamp(2.2rem,5vw,3.4rem); line-height:1.15; }
+  h1 em { color:var(--gold); }
+  .intro { color:rgba(245,242,238,.55); max-width:420px; line-height:1.8; margin-top:2rem; }
+  .booking-info-item { margin-top:1.75rem; }
+  .bi-val { color:var(--cream); text-decoration:none; font-size:1.1rem; }
+  .box { border:1px solid var(--border-gold); padding:3rem; background:linear-gradient(135deg,rgba(200,169,126,.05),transparent); }
+  .box-title { font-family:'Cormorant Garamond',serif; font-size:1.5rem; font-weight:300; margin-bottom:2rem; padding-bottom:1.25rem; border-bottom:1px solid rgba(245,242,238,.1); }
+  .field-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .field, .field-row { margin-bottom:1.75rem; }
+  .field-row .field { margin:0; min-width:0; }
+  input, select, textarea { width:100%; padding:1rem 1.1rem; background:rgba(245,242,238,.04); border:1px solid rgba(245,242,238,.15); color:var(--cream); font:inherit; font-size:.9rem; color-scheme:dark; }
+  input:focus, select:focus, textarea:focus { border-color:var(--gold); outline:none; }
+  textarea { resize:vertical; line-height:1.6; }
+  option { background:var(--charcoal); }
+  .hp { position:absolute; left:-9999px; }
+  #message { font-size:.85rem; min-height:20px; color:var(--gold); }
+  .form-footer { display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:center; margin-top:1.25rem; padding-top:1.5rem; border-top:1px solid rgba(245,242,238,.08); }
+  .form-req { font-size:.75rem; color:rgba(245,242,238,.45); }
+  .submit-btn { background:var(--gold); color:var(--charcoal); border:0; padding:1rem 2rem; cursor:pointer; font:inherit; }
+  .submit-btn:disabled { opacity:.5; cursor:default; }
+  .success-h { font-family:'Cormorant Garamond',serif; font-size:1.8rem; margin-bottom:1rem; }
+  .success-p { line-height:1.8; color:rgba(245,242,238,.7); }
+  @media (max-width:800px) { .booking-grid { grid-template-columns:1fr; gap:2.5rem; } .box { padding:1.5rem; } }
+  @media (max-width:480px) { .field-row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main class="container">
+  <a class="back" href="index.html">← Kthehu në faqen kryesore</a>
+
+  <div class="booking-grid">
+    <div>
+      <span class="section-eyebrow">Rezervime · Kontakt Direkt</span>
+      <h1>Buzëqeshja juaj<br><em>fillon këtu.</em></h1>
+      <p class="intro">Për rezervime, plotësoni formularin ose kontaktoni direkt klinikën. Do t'ju kontaktojmë për të konfirmuar termin.</p>
+      <div class="booking-info-item"><div class="bi-label">Telefon</div><a class="bi-val" href="tel:+38970209510">+389 70 209 510</a></div>
+      <div class="booking-info-item"><div class="bi-label">WhatsApp</div><a class="bi-val" href="https://wa.me/38970209510">Start chat →</a></div>
+      <div class="booking-info-item"><div class="bi-label">Orari</div><div class="bi-val">Hënë–Premte · 09:00 – 20:00</div></div>
+    </div>
+
+    <div class="box">
+      <div id="bookingFormWrap">
+        <div class="box-title">Rezervo Termin</div>
+        <form id="bookingForm">
+          <div class="field-row">
+          <div class="field">
+            <label for="firstName">Emri</label>
+            <input type="text" id="firstName" name="firstName" placeholder="Emri juaj" autocomplete="given-name" maxlength="60" required>
+          </div>
+          <div class="field">
+            <label for="lastName">Mbiemri</label>
+            <input type="text" id="lastName" name="lastName" placeholder="Mbiemri juaj" autocomplete="family-name" maxlength="60" required>
+          </div>
+          </div>
+          <div class="field-row">
+          <div class="field">
+            <label for="phone">Telefon</label>
+            <input type="tel" id="phone" name="phone" placeholder="+389 00 000 000" autocomplete="tel" maxlength="20" required>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="email@juaj.com" autocomplete="email" maxlength="120" required>
+          </div>
+          </div>
+          <div class="field">
+            <label for="date">Data e Takimit</label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="field">
+            <label for="time">Orari</label>
+            <select id="time" name="time" required disabled>
+            <option value="">Zgjidhni së pari datën</option>
+            <option value="09:00">09:00</option>
+            <option value="10:00">10:00</option>
+            <option value="11:00">11:00</option>
+            <option value="12:00">12:00</option>
+            <option value="13:00">13:00</option>
+            <option value="14:00">14:00</option>
+            <option value="15:00">15:00</option>
+            <option value="16:00">16:00</option>
+            <option value="17:00">17:00</option>
+            <option value="18:00">18:00</option>
+            <option value="19:00">19:00</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="additionalInfo">Shërbimi ose Informacion Shtesë</label>
+            <textarea id="additionalInfo" name="additionalInfo" rows="4" maxlength="1000" placeholder="Shkruani shërbimin që dëshironi ose ndonjë informacion shtesë..."></textarea>
+          </div>
+          <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div id="message" role="status"></div>
+          <div class="form-footer">
+            <span class="form-req">Fushat janë të detyrueshme, përveç informacionit shtesë</span>
+            <button type="submit" class="submit-btn" id="submitBtn" disabled>Rezervo Tani →</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="bookingSuccess" hidden>
+        <p class="success-h">Kërkesa u dërgua.</p>
+        <p class="success-p">Do t'ju kontaktojmë brenda 2 orëve për të konfirmuar termin.<br>Faleminderit që zgjodhët klinikën tonë.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  
+  const SUPABASE_URL = 'https://vhdaxpvzsporczigavmu.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Xhxc8JbWNCuiCWZ41xwg0Q_5qvs7EST';   
+  const FORMSPREE_URL = 'https://formspree.io/f/xbgrkgkz';  
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const form = document.getElementById('bookingForm');
+  const dateEl = document.getElementById('date');
+  const timeEl = document.getElementById('time');
+  const btn = document.getElementById('submitBtn');
+  const msg = document.getElementById('message');
+
+  
+  const clinicNow = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Skopje' }).slice(0, 16);
+
+  dateEl.min = clinicNow().slice(0, 10);
+  const last = new Date(dateEl.min);
+  last.setUTCDate(last.getUTCDate() + 90);
+  dateEl.max = last.toISOString().slice(0, 10);
+
+  let request = 0;
+  async function loadSlots() {
+    const current = ++request;
+    const date = dateEl.value;
+    timeEl.value = '';
+    timeEl.disabled = true;
+    btn.disabled = true;
+    msg.textContent = '';
+    if (!date) return;
+
+    const day = new Date(date).getUTCDay();
+    if (day === 0 || day === 6) { msg.textContent = 'Klinika punon Hënë–Premte. Zgjidhni një ditë tjetër.'; return; }
+    if (date < dateEl.min || date > dateEl.max) { msg.textContent = 'Zgjidhni një datë brenda 90 ditëve të ardhshme.'; return; }
+
+    msg.textContent = 'Duke kontrolluar terminet...';
+    const { data, error } = await db.rpc('get_booked_slots', { p_date: date });
+    if (current !== request) return;   
+    if (error) { msg.textContent = 'Terminet nuk u ngarkuan. Provoni përsëri ose na telefononi.'; return; }
+
+    const now = clinicNow();
+    let free = 0;
+    for (const option of timeEl.options) {
+      if (!option.value) { option.textContent = 'Zgjidhni orarin'; continue; }
+      const taken = data.includes(option.value);
+      const past = date + ' ' + option.value <= now;
+      option.disabled = taken || past;
+      option.textContent = option.value + (taken ? ' · i zënë' : '');
+      if (!option.disabled) free++;
+    }
+    timeEl.disabled = free === 0;
+    btn.disabled = free === 0;
+    msg.textContent = free ? '' : 'Nuk ka termine të lira në këtë ditë.';
+  }
+  dateEl.addEventListener('change', loadSlots);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    if (f.get('_gotcha')) return;   
+    btn.disabled = true;
+    msg.textContent = 'Duke dërguar...';
+
+    const { error } = await db.rpc('book_slot', {
+      p_first_name: f.get('firstName'), p_last_name: f.get('lastName'),
+      p_phone: f.get('phone'), p_email: f.get('email'),
+      p_date: dateEl.value, p_time: timeEl.value,
+      p_info: f.get('additionalInfo')
+    });
+
+    if (error) {
+      if (error.code === '23505') {
+        await loadSlots();
+        msg.textContent = 'Ky termin sapo u zu. Zgjidhni një orar tjetër.';
+        return;
+      }
+      btn.disabled = false;
+      msg.textContent =
+        error.message === 'too_many' ? 'Keni arritur numrin maksimal të rezervimeve. Na telefononi.' :
+        error.message === 'invalid_input' ? 'Kontrolloni të dhënat dhe provoni përsëri.' :
+        error.message === 'invalid_slot' ? 'Ky orar nuk është i vlefshëm. Zgjidhni një tjetër.' :
+        'Diçka shkoi keq. Provoni përsëri ose na telefononi.';
+      return;
+    }
+
+   
+    fetch(FORMSPREE_URL, { method: 'POST', body: f, headers: { Accept: 'application/json' } }).catch(() => {});
+    document.getElementById('bookingFormWrap').hidden = true;
+    document.getElementById('bookingSuccess').hidden = false;
+  });
+</script>
+</body>
+</html>
